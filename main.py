@@ -43,7 +43,6 @@ def run_agent(task_title: str, description: str):
     print("\n" + "=" * 60)
     print("Task Completed")
     print("=" * 60)
-    print(result)
     tracer_provider.force_flush()
     return result
 

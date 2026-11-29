@@ -6,7 +6,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
 from langgraph.graph import StateGraph, START
 
-from app.nodes.task_doer_nodes import getting_task, human_decision, test_code, write_code, show_result
+from app.nodes.task_doer_nodes import getting_task, human_decision, test_code, write_code, code_fixer, show_result
 from app.states.task_doer_agent_state import TaskDoerAgent, TaskDoerAgentContext
 
 
@@ -20,6 +20,7 @@ workflow = StateGraph(TaskDoerAgent, context_schema=TaskDoerAgentContext)
 workflow.add_node("getting_task", getting_task)
 workflow.add_node("write_code", write_code)
 workflow.add_node("test_code", test_code)
+workflow.add_node("code_fixer", code_fixer)
 workflow.add_node("human_decision", human_decision)
 workflow.add_node("show_result", show_result)
 
