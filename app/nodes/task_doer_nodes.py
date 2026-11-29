@@ -15,7 +15,7 @@ OLLAMA_RAW_MODEL = ChatOllama(model="gemma4:12b", base_url="http://localhost:114
 
 decomposer = TaskDecomposer(model = OLLAMA_RAW_MODEL)
 ReActFramwork = ReAct(model=OLLAMA_RAW_MODEL, tools=[python_code_executer], max_iteration=3)
-TESTER_MODEL = ChatOllama(model="gemma4:12b", base_url="http://localhost:11434", num_ctx=16384, num_predict=4096, temperature=0.1, streaming=False, reasoning=False)
+TESTER_MODEL = ChatOllama(model="gemma4:12b", base_url="http://localhost:11434", num_ctx=16384, num_predict=2048, temperature=0.1, streaming=False, reasoning=False)
 CODE_WRITER = OLLAMA_RAW_MODEL.with_structured_output(ResultCode)
 CODE_FIXER = OLLAMA_RAW_MODEL.with_structured_output(ResultCode)
 
@@ -159,7 +159,7 @@ def test_code(state: TaskDoerAgent):
     attempt = state.get("attempt") or 0
 
     if (has_issues or not response_dict.get("result")) and attempt < 2:
-
+        print("I have problem in generated code now got to the fixer node")
         return Command(
             update={"prompt": f"""Generated Code: {code}
                     Testing Results: {response_dict}
