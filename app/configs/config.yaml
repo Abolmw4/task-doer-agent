@@ -1,0 +1,41 @@
+srver_url: "http://localhost:11434"
+ReAct:
+  model: "gemma4:12b"
+  num_ctx: 16384
+  num_predict: 4096
+  temperature: 0.1
+  reasoning: True
+  streaming: False
+  max_iteration: 2
+  max_observation_length: 150
+  prompt_src: "/home/abolfazl/Documents/task-doer-agent/app/templates/ReAct_prompt/React.txt"
+
+Dcomposer:
+  model: "gemma4:12b"
+  num_ctx: 16384
+  num_predict: 4096
+  temperature: 0.1
+  reasoning: True
+  streaming: False
+  MAX_STEP: 7
+  prompt_src: "/home/abolfazl/Documents/task-doer-agent/app/templates/decomposer_prompt/decomposer.txt"
+
+Tester:
+  model: "gemma4:12b"
+  num_ctx: 16384
+  num_predict: 1024
+  temperature: 0.1
+  streaming: False
+  reasoning: False
+  prompt_src: "/home/abolfazl/Documents/task-doer-agent/app/templates/tester_prompt/tester.txt"
+
+Fixer:
+  model: "gemma4:12b"
+  num_ctx: 16384
+  num_predict: 2048
+  temperature: 0.1
+  streaming: False
+  reasoning: False
+
+HIL:
+  roudn_threshold: 2
