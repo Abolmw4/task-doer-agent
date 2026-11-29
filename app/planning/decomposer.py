@@ -11,6 +11,7 @@ class TaskDecomposer:
             you are a task decomposer agent.
         
             our responsibility is to decompose the given task based on chain of thougt.
+            the maximum step is 7.
             Let's do it step-by-step
         
             Task:
@@ -29,6 +30,7 @@ class TaskDecomposer:
             you are a task decomposer agent.
                     
             our responsibility is to decompose the given task based on chain of thougt.
+            the maximum steps is 7 step.
             Let's do it step-by-step
                     
             Task:
@@ -37,10 +39,11 @@ class TaskDecomposer:
             Description:
             {description}
             
-            Some prior information that might help you:
+            the prior information:
             {previus_memoris}
                     
             Return the result using the provided structured schema.
+            note that; the prior information might not be relevant to the current task.
             """
             result = self.decomposer_model.invoke(prompt)
             return result
