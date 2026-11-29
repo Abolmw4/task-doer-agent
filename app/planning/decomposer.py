@@ -6,45 +6,28 @@ class TaskDecomposer:
         self.decomposer_model = model.with_structured_output(TaskPlan)
         
     def task_decomposer(self, title: str, description: str, previus_memoris: str | None) -> TaskPlan:
-        if previus_memoris is None:
-            prompt: str = f"""
-            you are a task decomposer agent.
-        
-            our responsibility is to decompose the given task based on chain of thougt.
-            the maximum step is 7.
-            Let's do it step-by-step
-        
-            Task:
-            {title}
-        
-            Description:
-            {description}
-        
-            Return the result using the provided structured schema.
-            """
-            result = self.decomposer_model.invoke(prompt)
-            return result
-        
-        else:
-            prompt: str = f"""
-            you are a task decomposer agent.
-                    
-            our responsibility is to decompose the given task based on chain of thougt.
-            the maximum steps is 7 step.
-            Let's do it step-by-step
-                    
-            Task:
-            {title}
-                    
-            Description:
-            {description}
+            prompt = f"""You are an expert Task Decomposition Agent specialized in code generation.
+            Your task is to decompose the given programming task into logically ordered, actionable subtasks.
+
+            ### Configuration
+            MAX_STEPS = 7
+
+            ### Instructions
+            1. Understand the task requirements, inputs, outputs, and constraints.
+            2. Break the task into meaningful and logically ordered subtasks.
+            3. The number of subtasks MUST NOT exceed MAX_STEPS. Use fewer steps if sufficient.
+            4. Identify dependencies between subtasks.
+            5. Each subtask must have a clear objective and expected output.
+            6. Focus exclusively on generating complete, correct, and error-free code.
+            7. Static reasoning about syntax and logical correctness is allowed.
+
+            Return the task decomposition strictly according to the provided TaskPlan schema.
             
-            the prior information:
-            {previus_memoris}
-                    
-            Return the result using the provided structured schema.
-            note that; the prior information might not be relevant to the current task.
+            ### Input Task:
+            title: {title}
+            description: {description}
             """
+            
             result = self.decomposer_model.invoke(prompt)
             return result
 

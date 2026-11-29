@@ -9,7 +9,6 @@ class ResultCode(BaseModel):
 
 
 class TesterResult(BaseModel):
-    code: str
     result: bool
     description: str | None = None
     syntactic_issue: str | None = None
@@ -32,6 +31,8 @@ class TaskDoerAgent(TypedDict):
     step_results: List[dict] | None
     
     latest_observation: str | None
+    
+    attempt: int=0
     
 @dataclass
 class TaskDoerAgentContext:

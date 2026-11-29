@@ -39,7 +39,6 @@ class ReAct:
                             expected_value:{step.get('expected_output')}
                             Previous observations:
                             {previous_observations}
-                            
                             """}]
         observations = []
         for iteration in range(self.max_iteration):
