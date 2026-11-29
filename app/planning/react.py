@@ -3,11 +3,12 @@ from langchain_ollama import ChatOllama
 from langchain.messages import ToolMessage
 
 class ReAct:
-    def __init__(self, model: ChatOllama, tools: List[Callable], max_iteration: int=5) -> None:
+    def __init__(self, model: ChatOllama, tools: List[Callable], max_iteration: int=2, max_observation_length=150) -> None:
         self.ract_model = model.bind_tools(tools)
         self.max_iteration = max_iteration
+        self.max_observation_lenght = max_observation_length
         self.tools = {tool.name: tool for tool in tools}
-        
+
     def __call__(self, *args):
         step, previous_observations = args
         
@@ -57,11 +58,12 @@ class ReAct:
                 if tool_name not in self.tools:
                     raise ValueError(f"Unknown tool: {tool_name}")
                 else:
-                    observation = self.tools[tool_name].invoke(tool_args)
+                    too_result = self.tools[tool_name].invoke(tool_args)
+                    print(10*"*", "tool result\n", too_result, '\n')
                     observation = f"""code / statment: {tool_args}
-                                      observation: {observation}"""
+                                      observation: {too_result[:self.max_observation_lenght] if len(too_result) > self.max_observation_lenght else too_result}"""
                     
-                    observations.append(observation)
+                    observations.append(too_result[:self.max_observation_lenght] if len(too_result) > self.max_observation_lenght else too_result)
                     
                     messages.append(ToolMessage(content=str(observation), tool_call_id=tool_id))
                 
