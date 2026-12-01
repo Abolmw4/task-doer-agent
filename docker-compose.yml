@@ -1,0 +1,113 @@
+services:
+
+  # -------------------------------------------------------------------------
+  # Task-Doer agent (LangGraph)
+  # -------------------------------------------------------------------------
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task-doer-agent
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      phoenix:
+        condition: service_started
+    environment:
+      # Checkpoint / memory
+      SHORT_TERM_MEMORY_URL: "redis://redis:6379"
+      LONG_TERM_MEMORY_URL: "postgresql://postgres:postgres@db:5432/postgres?sslmode=disable"
+      # Phoenix OTLP (HTTP)
+      PHOENIX_COLLECTOR_ENDPOINT: "http://phoenix:6006/v1/traces"
+      # Ollama – by default talks to the host machine.
+      # On Linux with host network this works; otherwise use host.docker.internal
+      # or set OLLAMA_HOST to an ollama service if you add one.
+      OLLAMA_HOST: "http://host.docker.internal:11434"
+      MODE: "production"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Give the agent access to the host Docker daemon so it can run
+      # isolated python:3.12-slim sandboxes for generated code.
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Docker socket is usually owned by group `docker` (GID often 999 or 998).
+    # Adjust the GID if `ls -ln /var/run/docker.sock` shows a different one.
+    group_add:
+      - "999"
+    stdin_open: true
+    tty: true
+    networks:
+      - task-doer-net
+
+  # -------------------------------------------------------------------------
+  # Arize Phoenix – observability / tracing UI
+  # -------------------------------------------------------------------------
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    container_name: task-doer-phoenix
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:6006:6006"   # UI + OTLP HTTP
+      - "127.0.0.1:4317:4317"   # OTLP gRPC
+    environment:
+      PHOENIX_HOST: "0.0.0.0"
+      PHOENIX_PORT: "6006"
+      PHOENIX_GRPC_PORT: "4317"
+      PHOENIX_ENABLE_AUTH: "false"
+      PHOENIX_SQL_DATABASE_URL: "postgresql://postgres:postgres@db:5432/postgres"
+    networks:
+      - task-doer-net
+
+  # -------------------------------------------------------------------------
+  # Postgres – long-term memory (LangGraph store)
+  # -------------------------------------------------------------------------
+  db:
+    image: postgres:16
+    container_name: task-doer-db
+    restart: always
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - task-doer-net
+
+  # -------------------------------------------------------------------------
+  # Redis – short-term memory / checkpointing
+  # -------------------------------------------------------------------------
+  redis:
+    image: redis:7
+    container_name: task-doer-redis
+    restart: always
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - task-doer-net
+
+volumes:
+  database_data:
+    driver: local
+
+networks:
+  task-doer-net:
+    driver: bridge
