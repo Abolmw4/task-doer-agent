@@ -3,6 +3,7 @@ from app.states.task_doer_agent_state import TaskDoerAgent, TesterResult, Result
 from app.tools.task_doer_tools import python_code_executer
 from app.planning.decomposer import TaskDecomposer
 from app.planning.react import ReAct
+from app.utils.util import logger
 from langgraph.types import Command, interrupt
 from langgraph.graph import END
 from langgraph.runtime import Runtime
@@ -21,7 +22,7 @@ CODE_WRITER = OLLAMA_RAW_MODEL.with_structured_output(ResultCode)
 CODE_FIXER = FIXER_MODEL.with_structured_output(ResultCode, include_raw=True)
 
 def getting_task(state: TaskDoerAgent, runtime: Runtime[TaskDoerAgentContext]):
-    print("In the 'getting_task' node")
+    logger.info("In the 'getting_task' node")
     user_id = runtime.context.user_id
     
     print("user_id", user_id)
@@ -29,11 +30,13 @@ def getting_task(state: TaskDoerAgent, runtime: Runtime[TaskDoerAgentContext]):
     
     memories = runtime.store.search(namespace, limit=20)
     previus_memories = [memroy.value["data"] for memroy in memories]
-    print("memories", previus_memories, '\n', 10*"=", '\n')
+    # print("memories", previus_memories, '\n', 10*"=", '\n')
+    logger.info(f"\nMemories:\n{previus_memories[-1][:200]}\n")
         
     plan: TaskPlan = decomposer.task_decomposer(title=state["task"], description=state["description"], previus_memoris=previus_memories) if len(previus_memories) > 0 else decomposer.task_decomposer(title=state["task"], description=state["description"], previus_memoris=None)
     
-    print(10*'=', "Plan" , 10*'=', '\n', plan)
+    
+    logger.info(f"\nPla:n\n{plan}")
     prompt = f"""
     I have a task that requires the following steps to be completed.
     
@@ -44,8 +47,7 @@ def getting_task(state: TaskDoerAgent, runtime: Runtime[TaskDoerAgentContext]):
     return Command(update={"prompt": prompt, "tester_result": None, "result_code": None, "plan": TaskPlan.model_validate(plan).model_dump(mode="json")}, goto="write_code")
 
 def write_code(state: TaskDoerAgent):
-    print("In the 'write_code' node")
-    
+    logger.info("In the 'write_code' node")
     observation = None
     step_result: List[dict] = []
     for idx, item in enumerate(state.get("plan")["steps"]):
@@ -69,7 +71,7 @@ def write_code(state: TaskDoerAgent):
     return Command(update={"current_step": state["current_step"], "step_results": step_result, "latest_observation": observation, "result_code": ResultCode.model_validate(final_code).model_dump(mode="json")}, goto="test_code")
 
 def code_fixer(state: TaskDoerAgent):
-    print("In code_fixer node")
+    logger.info("In code_fixer node")
     code_with_issue = state.get('result_code')['code']
     messages = [SystemMessage(content=f"""
                                You are a senior Python developer. You must fix the code based on the feedback.
@@ -98,23 +100,22 @@ def code_fixer(state: TaskDoerAgent):
             fixed_code = parsed.code
             break
         raw = out.get("raw")
-        print("code_fixer got no valid code | done_reason:",
-              (getattr(raw, "response_metadata", {}) or {}).get("done_reason"),
-              "| content:", repr(getattr(raw, "content", ""))[:200])
- 
+        # print("code_fixer got no valid code | done_reason:", (getattr(raw, "response_metadata", {}) or {}).get("done_reason"), "| content:", repr(getattr(raw, "content", ""))[:200])
+        logger.warning(f"code_fixer got no valid code | done_reason: {(getattr(raw, 'response_metadata', {}) or {}).get('done_reason')} | content: {repr(getattr(raw, 'content', ''))[:200]}")
     if fixed_code is None:
         # do not kill the graph: keep the previous code; test_code / attempt limit decide what happens next
-        print("code_fixer failed twice -> keeping the previous code")
+        # print("code_fixer failed twice -> keeping the previous code")
+        logger.warning("code_fixer failed twice -> keeping the previous code")
         fixed_code = code_with_issue
     return Command(update={"result_code": ResultCode(code=fixed_code).model_dump(mode="json")}, goto="test_code")
     
 
 def test_code(state: TaskDoerAgent):
-    print("In the 'test_code' node")
-
+    logger.info("In the 'test_code' node")
     code = state.get("result_code", {}).get("code")
 
     if not code:
+        logger.error("No generated code found in result_code")
         raise ValueError("No generated code found in result_code")
 
     # 1. Initialize models
@@ -197,8 +198,9 @@ def test_code(state: TaskDoerAgent):
 
     response_dict = TesterResult.model_validate(response).model_dump(mode="json")
 
-    print(10 * "*", "TESTER RESULT", 10 * "*")
-    print(response_dict)
+    # print(10 * "*", "TESTER RESULT", 10 * "*")
+    logger.info(f"\nTESTER RESULT\n{response_dict}")
+    # print(response_dict)
 
     # 6. Determine next node
     has_issues = True
@@ -210,7 +212,8 @@ def test_code(state: TaskDoerAgent):
     attempt = state.get("attempt") or 0
 
     if (has_issues or not response_dict.get("result")) and attempt < 2:
-        print("I have problem in generated code now got to the fixer node")
+        # print("I have problem in generated code now got to the fixer node")
+        logger.warning("I have problem in generated code now got to the fixer node")
         return Command(
             update={"prompt": f"""
                     Feedback:
@@ -221,9 +224,7 @@ def test_code(state: TaskDoerAgent):
     return Command(update={"tester_result": response_dict}, goto="human_decision")
 
 def human_decision(state: TaskDoerAgent):
-
-    print("You are in human decision")
-
+    logger.info("You are in human decision")
     code = (state.get("result_code") or {}).get("code")
 
     decision = interrupt({
@@ -270,6 +271,7 @@ def show_result(state: TaskDoerAgent, runtime: Runtime[TaskDoerAgentContext]):
     runtime.store.put(namespace, memory_id, memory_data)
     
     print("You are in show_result node")
+    logger.info("You are in show_result node")
 
     result_code = state.get("result_code")['code'] or {}
 

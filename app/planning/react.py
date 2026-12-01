@@ -1,6 +1,7 @@
 from typing import List, Callable
 from langchain_ollama import ChatOllama
 from langchain.messages import ToolMessage
+from app.utils.util import logger
 
 class ReAct:
     def __init__(self, model: ChatOllama, tools: List[Callable], max_iteration: int=2, max_observation_length=150) -> None:
@@ -55,10 +56,14 @@ class ReAct:
                 tool_args = tool_call.get("args")
                 tool_id = tool_call.get("id")
                 if tool_name not in self.tools:
+                    logger.error(f"Unknown tool: {tool_name}")
                     raise ValueError(f"Unknown tool: {tool_name}")
+                
                 else:
                     too_result = self.tools[tool_name].invoke(tool_args)
-                    print(10*"*", "tool result\n", too_result, '\n')
+                    # print(10*"*", "tool result\n", too_result, '\n')
+                    logger.info(f"\nstep:\n {step}\n")
+                    logger.info(f"\ntool result:\n {too_result}\n")
                     observation = f"""code / statment: {tool_args}
                                       observation: {too_result[:self.max_observation_lenght] if len(too_result) > self.max_observation_lenght else too_result}"""
                     
