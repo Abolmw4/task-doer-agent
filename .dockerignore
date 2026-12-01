@@ -1,0 +1,41 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Secrets / local configuration
+.env
+.env.agent
+.env.*
+!.env.example
+
+# Logs and generated artifacts
+*.log
+ollama.log
+my-graph.png
+
+# Tests are not needed inside the runtime image
+tests/
+
+# The old standalone monitoring compose stack is replaced by ./docker-compose.yml
+phoenix-monitorin/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Docker files themselves
+Dockerfile
+docker-compose.yml
+.dockerignore
