@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "mcp-python-interpreter": {
+      "command": "/home/abolfazl/.local/bin/mcp-python-interpreter",
+      "args": [
+        "--dir",
+        "/home/abolfazl/Desktop/task-doer-agent",
+        "--python-path",
+        "/home/abolfazl/Documents/rag-llm-project/rag-env/bin/python"
+      ],
+      "env": {
+        "MCP_ALLOW_SYSTEM_ACCESS": "0"
+      }
+    }
+  }
+}
