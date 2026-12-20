@@ -11,6 +11,10 @@
       "env": {
         "MCP_ALLOW_SYSTEM_ACCESS": "0"
       }
+    },
+    "mcp-sandboxd": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp"
     }
   }
 }
