@@ -1,6 +1,26 @@
+import asyncio
+import concurrent.futures
 import datetime
 import inspect
 import sys
+
+
+def run_async(coro):
+    """Run an async coroutine from synchronous code.
+
+    When called from an async context (an event loop is already running in the
+    current thread), the coroutine runs in a dedicated thread with its own loop
+    instead of raising "asyncio.run() cannot be called from a running event
+    loop". This is needed because MCP tools are async-only while the LangGraph
+    graph is synchronous.
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        return executor.submit(asyncio.run, coro).result()
 
 class Logger:
     _instance = None

@@ -3,6 +3,7 @@ langgraph-checkpoint-redis
 langgraph-checkpoint-postgres
 langchain
 langchain-ollama
+fastmcp
 pydantic>=2
 python-dotenv>=1
 openinference-instrumentation-langchain
